@@ -111,6 +111,21 @@ if [ "${OPT_RTL9617C_STATUS_TEMP:-true}" = "true" ]; then
   enable_pkg luci-app-rtl9617c-status-temp
 fi
 
+if [ "${OPT_RTL9617C_FTTR:-true}" = "true" ]; then
+  case "${TARGET_PROFILE:-}" in
+    tianyi_tyfza1_*)
+      echo "--- 9617c 组件: FTTR 控制中心 (TYFZA1 平台 + ZTE/ACS 适配) ---"
+      enable_pkg kmod-tyfza1-cane-fpga
+      enable_pkg openwrt-fttr
+      enable_pkg luci-app-fttr
+      for sym in CONFIG_FTTR_PLATFORM_TIANYI_TYFZA1 CONFIG_FTTR_DEVICE_ZTE CONFIG_FTTR_ACS CONFIG_FTTR_ACS_BRIDGE; do
+        sed -i "/^# ${sym} is not set\$/d; /^${sym}=/d" "$CONFIG"
+        echo "${sym}=y" >> "$CONFIG"
+      done
+      ;;
+  esac
+fi
+
 if [ "${OPT_OPENCLASH:-false}" = "true" ]; then
   echo "--- 插件: OpenClash ---"
   enable_pkg luci-app-openclash

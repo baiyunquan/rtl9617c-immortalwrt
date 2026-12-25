@@ -28,7 +28,7 @@ on:
       profile:
         description: '机型（常用机型直接选；all=全部机型）'
         required: true
-        default: 'youhua_pt1500_h10_2p5g'
+        default: 'tianyi_tyfza1_4ge_asic'
         type: choice
         options:
           # ---- taurus (RTL9617C / RTL9615C / RTL9607DM) ----
@@ -177,7 +177,7 @@ env:
 
   SOC: ${{ github.event.inputs.soc || 'taurus' }}
   # 机型：下拉选择优先，profile_custom 填了则覆盖（用于 all 之外的临时机型）
-  PROFILE: ${{ github.event.inputs.profile_custom || github.event.inputs.profile || 'youhua_pt1500_h10_2p5g' }}
+  PROFILE: ${{ github.event.inputs.profile_custom || github.event.inputs.profile || 'tianyi_tyfza1_4ge_asic' }}
   CONFIG_NAME: ${{ github.event.inputs.config_file || 'auto' }}
 
   UPLOAD_BIN_DIR: false
@@ -347,6 +347,8 @@ jobs:
         OPT_RTL9617C_IPTV_V2: ${{ github.event.inputs.rtl9617c_iptv_v2 || 'true' }}
         OPT_RTL9617C_MULTIWAN: ${{ github.event.inputs.rtl9617c_multiwan || 'false' }}
         OPT_RTL9617C_STATUS_TEMP: ${{ github.event.inputs.rtl9617c_status_temp || 'true' }}
+        OPT_RTL9617C_FTTR: ${{ github.event.inputs.rtl9617c_fttr || 'true' }}
+        TARGET_PROFILE: ${{ env.PROFILE }}
         OPT_OPENCLASH: ${{ github.event.inputs.openclash || 'false' }}
         OPT_PASSWALL2: ${{ github.event.inputs.passwall2 || 'false' }}
         OPT_MOSDNS: ${{ github.event.inputs.mosdns || 'false' }}
@@ -612,6 +614,7 @@ jobs:
 
     - name: 校验可选插件与额外包
       env:
+        OPT_RTL9617C_FTTR: ${{ github.event.inputs.rtl9617c_fttr || 'true' }}
         OPTIONAL_PACKAGES_FILE: ${{ runner.temp }}/optional-packages.txt
       run: |
         cd openwrt
@@ -632,6 +635,19 @@ jobs:
           echo "::error::以下可选插件/额外包在 defconfig 后没有生效:$MISS"
           echo "::error::请检查包名是否存在于 feeds，或依赖是否满足（插件源是否拉取成功）"
           exit 1
+        fi
+        if [ "${OPT_RTL9617C_FTTR:-true}" = "true" ]; then
+          case "${PROFILE}" in
+            tianyi_tyfza1_*)
+              for sym in CONFIG_FTTR_PLATFORM_TIANYI_TYFZA1 CONFIG_FTTR_DEVICE_ZTE CONFIG_FTTR_ACS; do
+                if ! grep -q "^${sym}=y" .config; then
+                  echo "::error::TYFZA1 FTTR 关键符号在 defconfig 后未生效: ${sym}"
+                  exit 1
+                fi
+              done
+              echo "✅ TYFZA1 FTTR 平台后端与 ZTE/ACS 适配校验通过"
+              ;;
+          esac
         fi
         echo "✅ 可选插件/额外包校验通过: $(tr '\n' ' ' < "$OPTIONAL_PACKAGES_FILE")"
 
