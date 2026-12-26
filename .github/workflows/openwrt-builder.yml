@@ -279,6 +279,14 @@ jobs:
         if [ -f feeds/rtl9617c/.gitmodules ]; then
           (cd feeds/rtl9617c && git submodule update --init --recursive)
         fi
+        # 使用 baiyunquan/openwrt-fttr fix/tyfza1-lease-dba-ploam 验证通用上游修复
+        rm -rf feeds/rtl9617c/openwrt-fttr
+        git clone --depth 1 -b fix/tyfza1-lease-dba-ploam https://github.com/baiyunquan/openwrt-fttr.git feeds/rtl9617c/openwrt-fttr
+        # 兼容 taurus 目标名（对齐 crysister/openwrt-fttr f9f2c068）
+        sed -i 's/if TARGET_rtl9617c$/if TARGET_taurus || TARGET_rtl9617c/; s/depends on TARGET_rtl9617c$/depends on TARGET_taurus || TARGET_rtl9617c/' feeds/rtl9617c/openwrt-fttr/fttr/Makefile
+        sed -i 's/DEPENDS:=@TARGET_rtl9617c$/DEPENDS:=@(TARGET_taurus||TARGET_rtl9617c)/' feeds/rtl9617c/openwrt-fttr/tyfza1-cane-fpga/Makefile
+        echo "openwrt-fttr HEAD: $(git -C feeds/rtl9617c/openwrt-fttr log -1 --oneline)"
+        ./scripts/feeds update -i rtl9617c
         # 可选：应用 LuCI 首页温度与硬件熵源补丁（幂等，失败不中断）
         if [ -x feeds/rtl9617c/apply-luci-patches.sh ]; then
           ./feeds/rtl9617c/apply-luci-patches.sh || true
